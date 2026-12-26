@@ -1,0 +1,24 @@
+name: Verify
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - name: Build
+        run: |
+          docker compose config -q
+          docker compose build
+      - name: Test and measure
+        run: |
+          set -o pipefail
+          docker compose run --rm -T lab | tee /tmp/results.log
+          echo '~~~' >> "$GITHUB_STEP_SUMMARY"
+          tail -80 /tmp/results.log >> "$GITHUB_STEP_SUMMARY"
+          echo '~~~' >> "$GITHUB_STEP_SUMMARY"
+      - name: Clean up
+        if: always()
+        run: docker compose down -v
